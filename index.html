@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANGO-BAZA PRO</title>
+<style>
+body{margin:0;font-family:Arial;background:#f5f5f5}
+header{background:#c1121f;color:#fff;padding:12px;text-align:center}
+.container{padding:12px}
+.card{background:#fff;padding:12px;border-radius:10px;margin:10px 0}
+input,textarea,button,select{width:100%;padding:10px;margin:6px 0;box-sizing:border-box}
+button{background:#c1121f;color:#fff;border:0;border-radius:6px}
+.hidden{display:none}
+.step{display:none}
+.step.active{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#000}
+nav button{flex:1;background:#000;color:#fff;border:0;padding:10px}
+.badge{display:inline-block;padding:4px 8px;background:#000;color:#fff;border-radius:6px;font-size:12px}
+.admin{border:2px solid gold}
+</style>
+</head>
+<body>
+
+<header>
+<h2>ANGO-BAZA PRO</h2>
+<div id="roleBadge"></div>
+</header>
+
+<div class="container">
+
+<!-- AUTH -->
+<div id="auth" class="card">
+<h3>Registo / Login</h3>
+
+<div id="step1" class="step active">
+<h4>Passo 1</h4>
+<input id="phone" placeholder="Número de telefone">
+<input id="tax" placeholder="Número de contribuinte">
+<button onclick="nextStep(2)">Próximo</button>
+</div>
+
+<div id="step2" class="step">
+<h4>Passo 2</h4>
+<input id="firstName" placeholder="Primeiro nome (BI)">
+<input id="lastName" placeholder="Último nome (BI)">
+<input id="username" placeholder="Nome de utilizador">
+<button onclick="nextStep(3)">Próximo</button>
+</div>
+
+<div id="step3" class="step">
+<h4>Passo 3</h4>
+<input id="altPhone" placeholder="Telefone alternativo">
+<p>Foto BI Frente</p>
+<input type="file" id="biFront">
+<p>Foto BI Trás</p>
+<input type="file" id="biBack">
+<input id="password" type="password" placeholder="Criar PIN / Palavra-passe">
+<button onclick="finishRegister()">Finalizar</button>
+</div>
+
+</div>
+
+<!-- TERMS -->
+<div id="terms" class="card hidden">
+<h3>Bem-vindo ao ANGO-BAZA</h3>
+<p>Ao continuar, concorda com os termos da plataforma.</p>
+<button onclick="acceptTerms()">Aceitar e entrar</button>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+<div class="card" id="adminPanel">
+<h3>Painel CEO / Admin</h3>
+<input id="newCategory" placeholder="Adicionar categoria">
+<button onclick="addCategory()">Adicionar Categoria</button>
+<div id="categories"></div>
+</div>
+
+<div class="card">
+<h3>Publicar Anúncio</h3>
+<input id="title" placeholder="Título">
+<textarea id="desc" placeholder="Descrição"></textarea>
+<input id="price" placeholder="Preço">
+<button onclick="publish()">Publicar</button>
+</div>
+
+<div class="card">
+<input id="search" placeholder="Pesquisar..." onkeyup="render()">
+</div>
+
+<div id="ads"></div>
+
+</div>
+
+<nav id="nav" class="hidden">
+<button onclick="showApp()">Início</button>
+<button onclick="toggleAdmin()">CEO</button>
+</nav>
+
+<script>
+
+let step=1;
+let user=null;
+
+let categories=["Telemóveis","Carros"];
+
+function nextStep(s){
+ document.getElementById("step"+step).classList.remove("active");
+ step=s;
+ document.getElementById("step"+step).classList.add("active");
+}
+
+function finishRegister(){
+ const phone=document.getElementById("phone").value;
+ const tax=document.getElementById("tax").value;
+ const fn=document.getElementById("firstName").value;
+ const ln=document.getElementById("lastName").value;
+ const un=document.getElementById("username").value;
+
+ if(!phone||!tax||!fn||!ln||!un){
+ alert("Preencha todos os campos");return;
+ }
+
+ user={
+ phone, tax, fn, ln, un,
+ role: phone==="0000" ? "CEO" : "user"
+ };
+
+ localStorage.setItem("ab_user",JSON.stringify(user));
+
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("terms").classList.remove("hidden");
+}
+
+function acceptTerms(){
+ document.getElementById("terms").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("nav").classList.remove("hidden");
+
+ if(user.role==="CEO"){
+ document.getElementById("adminPanel").classList.add("admin");
+ document.getElementById("roleBadge").innerHTML="<span class='badge'>CEO</span>";
+ }else{
+ document.getElementById("adminPanel").style.display="none";
+ document.getElementById("roleBadge").innerHTML="<span class='badge'>USER</span>";
+ }
+
+ render();
+ renderCategories();
+}
+
+function publish(){
+ let ads=JSON.parse(localStorage.getItem("ads")||"[]");
+ ads.unshift({
+ title:title.value,
+ desc:desc.value,
+ price:price.value,
+ owner:user.un
+ });
+ localStorage.setItem("ads",JSON.stringify(ads));
+ title.value="";desc.value="";price.value="";
+ render();
+}
+
+function render(){
+ let ads=JSON.parse(localStorage.getItem("ads")||"[]");
+ let q=(search.value||"").toLowerCase();
+ let html="";
+ ads.filter(a=>(a.title+a.desc).toLowerCase().includes(q))
+ .forEach(a=>{
+ html+=`
+ <div class='card'>
+ <h3>${a.title}</h3>
+ <p>${a.desc}</p>
+ <b>${a.price} Kz</b>
+ <small>by ${a.owner}</small>
+ </div>`;
+ });
+ document.getElementById("ads").innerHTML=html;
+}
+
+function addCategory(){
+ categories.push(newCategory.value);
+ newCategory.value="";
+ renderCategories();
+}
+
+function renderCategories(){
+ document.getElementById("categories").innerHTML=
+ categories.map(c=>`<div class='card'>${c}</div>`).join("");
+}
+
+function showApp(){
+ document.getElementById("app").style.display="block";
+}
+
+function toggleAdmin(){
+ if(user.role==="CEO"){
+ alert("Modo CEO ativo: podes gerir categorias e sistema.");
+ }else{
+ alert("Sem permissão de CEO.");
+ }
+}
+
+</script>
+
+</body>
+</html>
